@@ -271,9 +271,14 @@ export default function GameScreen({ navigation, route }: Props) {
           </TouchableOpacity>
         )}
         {match.state === 'GAME_OVER' && (
-          <TouchableOpacity onPress={disconnect} style={{ backgroundColor: 'rgba(255,255,255,0.1)', padding: 15, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
-            <Text style={{ color: '#fff', fontFamily: 'Outfit_700Bold' }}>VOLVER AL INICIO</Text>
-          </TouchableOpacity>
+          <View style={{ width: '100%', maxWidth: 300, gap: 15 }}>
+            <TouchableOpacity onPress={handleToggleReady} style={{ backgroundColor: player.ready ? 'rgba(46, 204, 113, 0.2)' : 'rgba(0, 242, 254, 0.2)', padding: 15, borderRadius: 10, borderWidth: 1, borderColor: player.ready ? '#2ecc71' : '#00F2FE', alignItems: 'center' }}>
+              <Text style={{ color: player.ready ? '#2ecc71' : '#00F2FE', fontFamily: 'Outfit_700Bold' }}>{player.ready ? 'ESPERANDO ANFITRIÓN...' : 'VOLVER A JUGAR'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={disconnect} style={{ backgroundColor: 'rgba(231, 76, 60, 0.1)', padding: 15, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(231, 76, 60, 0.3)', alignItems: 'center' }}>
+              <Text style={{ color: '#e74c3c', fontFamily: 'Outfit_700Bold' }}>SALIR Y VOLVER AL INICIO</Text>
+            </TouchableOpacity>
+          </View>
         )}
         </SafeAreaView>
       </View>
