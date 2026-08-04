@@ -13,7 +13,7 @@ type Props = {
 const slides = [
   {
     title: '¡BIENVENIDO!',
-    description: 'Encuentra el Número es un juego competitivo de velocidad y precisión.',
+    description: 'Encuentra el Número es un juego competitivo de velocidad y precisión.\n\nCrea tu sala principal en:\nhttps://juego.nebulaxstudio.top/',
     icon: require('../../assets/Logo_Mobil.png')
   },
   {
