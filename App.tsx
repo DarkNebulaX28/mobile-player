@@ -24,6 +24,8 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import GameScreen from './src/screens/GameScreen';
 import { COLORS } from './src/theme/tokens';
 import { loadHapticsPreference } from './src/utils/network';
+import { AppUpdateInfo, checkForAppUpdate } from './src/updates/updateService';
+import { UpdatePromptModal } from './src/updates/UpdatePromptModal';
 
 export type RootStackParamList = {
   Tutorial: undefined;
@@ -46,6 +48,7 @@ const NEBULAX_NAV_THEME = {
 
 export default function App() {
   const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList | null>(null);
+  const [availableUpdate, setAvailableUpdate] = useState<AppUpdateInfo | null>(null);
 
   const [fontsLoaded] = useFonts({
     Orbitron_700Bold,
@@ -81,6 +84,19 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
+  useEffect(() => {
+    if (!initialRoute || !fontsLoaded) return;
+    let cancelled = false;
+    void checkForAppUpdate().then((update) => {
+      if (!cancelled && update) {
+        setAvailableUpdate(update);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialRoute, fontsLoaded]);
+
   if (!initialRoute || !fontsLoaded) {
     return null;
   }
@@ -103,6 +119,7 @@ export default function App() {
         </Stack.Navigator>
       </NavigationContainer>
       <StatusBar style="light" hidden hideTransitionAnimation="fade" />
+      <UpdatePromptModal update={availableUpdate} onClose={() => setAvailableUpdate(null)} />
     </SafeAreaProvider>
   );
 }

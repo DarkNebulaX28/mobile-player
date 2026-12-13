@@ -2,7 +2,7 @@
   "expo": {
     "name": "Encuentra el Numero",
     "slug": "mobile-player",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "web": {
       "favicon": "./assets/favicon.png"
     },
@@ -46,12 +46,16 @@
     },
     "android": {
       "package": "com.nebulaxstudio.encuentraelnumero",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#050710"
       },
-      "permissions": ["android.permission.CAMERA", "android.permission.VIBRATE"]
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.VIBRATE",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ]
     }
   }
 }

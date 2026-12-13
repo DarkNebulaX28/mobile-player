@@ -12,7 +12,7 @@ import {
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Check, Globe, Save, Vibrate } from 'lucide-react-native';
+import { ArrowLeft, Check, Globe, RefreshCw, Save, Vibrate } from 'lucide-react-native';
 import { RootStackParamList } from '../../App';
 import NetworkBackground from '../components/NetworkBackground';
 import { TactileButton } from '../components/TactileButton';
@@ -24,6 +24,8 @@ import {
   setHapticsPreference,
   triggerHaptic,
 } from '../utils/network';
+import { AppUpdateInfo, checkForAppUpdate, getCurrentAppVersion } from '../updates/updateService';
+import { UpdatePromptModal } from '../updates/UpdatePromptModal';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Settings'>;
@@ -34,6 +36,11 @@ export default function SettingsScreen({ navigation }: Props) {
   const [serverIp, setServerIp] = useState(DEFAULT_BACKEND_URL);
   const [hapticsOn, setHapticsOn] = useState(true);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateStatusText, setUpdateStatusText] = useState<string | null>(null);
+  const [availableUpdate, setAvailableUpdate] = useState<AppUpdateInfo | null>(null);
+
+  const appVersion = getCurrentAppVersion();
 
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -79,6 +86,24 @@ export default function SettingsScreen({ navigation }: Props) {
       }, 650);
     } catch {
       navigation.goBack();
+    }
+  };
+
+  const handleCheckUpdate = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    setUpdateStatusText(null);
+    try {
+      const update = await checkForAppUpdate({ ignoreSkipped: true });
+      if (update) {
+        setAvailableUpdate(update);
+      } else {
+        setUpdateStatusText(`Ya tienes la última versión (v${appVersion}).`);
+      }
+    } catch {
+      setUpdateStatusText('No se pudo comprobar actualizaciones. Verifica tu conexión.');
+    } finally {
+      setCheckingUpdate(false);
     }
   };
 
@@ -186,8 +211,30 @@ export default function SettingsScreen({ navigation }: Props) {
               )}
             </TactileButton>
           </View>
+
+          <View style={[styles.card, { marginTop: 14 }]}>
+            <View style={styles.fieldHead}>
+              <Text style={styles.fieldLabel}>ACTUALIZACIONES DE LA APP</Text>
+              <Text style={styles.versionTag}>v{appVersion}</Text>
+            </View>
+            <Text style={styles.toggleSub}>
+              Comprueba si existe un nuevo lanzamiento oficial en GitHub Releases.
+            </Text>
+            {updateStatusText && <Text style={styles.updateStatusText}>{updateStatusText}</Text>}
+            <TactileButton
+              haptic="light"
+              onPress={handleCheckUpdate}
+              style={styles.updateBtn}
+              disabled={checkingUpdate}>
+              <RefreshCw size={15} color={COLORS.cyan} />
+              <Text style={styles.updateBtnText}>
+                {checkingUpdate ? 'COMPROBANDO...' : 'BUSCAR ACTUALIZACIONES'}
+              </Text>
+            </TactileButton>
+          </View>
         </ScrollView>
       </SafeAreaView>
+      <UpdatePromptModal update={availableUpdate} onClose={() => setAvailableUpdate(null)} />
     </KeyboardAvoidingView>
   );
 }
@@ -325,5 +372,32 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.black,
     fontSize: 14,
     letterSpacing: 1,
+  },
+  versionTag: {
+    color: COLORS.cyan,
+    fontFamily: FONTS.bold,
+    fontSize: 11,
+  },
+  updateStatusText: {
+    color: '#CBD5E1',
+    fontFamily: FONTS.semiBold,
+    fontSize: 12,
+  },
+  updateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: COLORS.cyanSoft,
+    borderWidth: 1,
+    borderColor: COLORS.cyanBorder,
+  },
+  updateBtnText: {
+    color: COLORS.cyan,
+    fontFamily: FONTS.bold,
+    fontSize: 12,
+    letterSpacing: 0.7,
   },
 });
