@@ -73,7 +73,7 @@ if (-not (Test-Path $StoreFile)) {
     $utf8NoBom
   )
   Write-Host "Generando keystore de firma local en $StoreFile..."
-  & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -v -storetype PKCS12 -keystore $StoreFile -alias $KeyAlias -keyalg RSA -keysize 2048 -validity 10000 -storepass $StorePass -keypass $KeyPass -dname "CN=NebulaX Studio, OU=Mobile, O=NebulaX Studio, L=Lima, S=Lima, C=PE"
+  & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -v -storetype PKCS12 -keystore $StoreFile -alias $KeyAlias -keyalg RSA -keysize 2048 -validity 10000 -startdate "2020/01/01 00:00:00" -storepass $StorePass -keypass $KeyPass -dname "CN=NebulaX Studio, OU=Mobile, O=NebulaX Studio, L=Lima, S=Lima, C=PE"
   if ($LASTEXITCODE -ne 0) {
     throw "Fallo al generar el keystore con keytool."
   }
@@ -108,6 +108,9 @@ if ($gradleContent -notmatch "nebulaxRelease") {
   $signingSnippet = @"
     signingConfigs {
         nebulaxRelease {
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
             if (project.hasProperty('NEBULAX_STORE_FILE')) {
                 storeFile file(project.property('NEBULAX_STORE_FILE'))
                 storePassword project.property('NEBULAX_STORE_PASSWORD')
@@ -118,6 +121,9 @@ if ($gradleContent -notmatch "nebulaxRelease") {
 "@
   $gradleContent = $gradleContent -replace "signingConfigs\s*\{", $signingSnippet
   $gradleContent = $gradleContent -replace "(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug", "`$1signingConfig signingConfigs.nebulaxRelease"
+  $gradleChanged = $true
+} elseif ($gradleContent -notmatch "enableV1Signing") {
+  $gradleContent = $gradleContent -replace "(nebulaxRelease\s*\{)", "`$1`n            enableV1Signing true`n            enableV2Signing true`n            enableV3Signing true"
   $gradleChanged = $true
 }
 if ($gradleContent -notmatch "C:/x/a") {
