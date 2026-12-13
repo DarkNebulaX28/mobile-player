@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -70,6 +71,16 @@ export default function App() {
     void bootstrap();
   }, []);
 
+  useEffect(() => {
+    StatusBar.setHidden(true, 'fade');
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        StatusBar.setHidden(true, 'fade');
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
   if (!initialRoute || !fontsLoaded) {
     return null;
   }
@@ -91,7 +102,7 @@ export default function App() {
           <Stack.Screen name="Game" component={GameScreen} />
         </Stack.Navigator>
       </NavigationContainer>
-      <StatusBar style="light" />
+      <StatusBar style="light" hidden hideTransitionAnimation="fade" />
     </SafeAreaProvider>
   );
 }
