@@ -22,9 +22,12 @@ export const COLORS = {
 } as const;
 
 export const FONTS = {
-  regular: 'Outfit_400Regular',
-  bold: 'Outfit_700Bold',
-  black: 'Outfit_900Black',
+  regular: 'PlusJakartaSans_400Regular',
+  semiBold: 'PlusJakartaSans_600SemiBold',
+  interfaceBold: 'PlusJakartaSans_700Bold',
+  bold: 'Orbitron_700Bold',
+  extraBold: 'Orbitron_800ExtraBold',
+  black: 'Orbitron_900Black',
 } as const;
 
 export const NEBULAX_PALETTE: { name: string; hex: string }[] = [

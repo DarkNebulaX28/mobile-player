@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  Animated,
   StyleSheet,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -16,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Gamepad2, Play, QrCode, Settings, Smartphone } from 'lucide-react-native';
 import { RootStackParamList } from '../../App';
 import NetworkBackground from '../components/NetworkBackground';
-import { NebulaXMark } from '../components/NebulaXMark';
+import { NebulaXLogo } from '../components/NebulaXLogo';
 import { TactileButton } from '../components/TactileButton';
 import {
   COLORS,
@@ -39,14 +40,49 @@ export default function JoinScreen({ navigation, route }: Props) {
   const [selectedColor, setSelectedColor] = useState(NEBULAX_PALETTE[1].hex);
   const [serverIp, setServerIp] = useState(DEFAULT_BACKEND_URL);
   const [isPinFocused, setIsPinFocused] = useState(false);
+  const [caretOpacity] = useState(() => new Animated.Value(1));
 
   const pinInputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
   const selectedColorRef = useRef(selectedColor);
   const autoConnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (!isPinFocused) {
+      caretOpacity.setValue(0);
+      return;
+    }
+    const blinkLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(caretOpacity, { toValue: 1, duration: 10, useNativeDriver: true }),
+        Animated.delay(490),
+        Animated.timing(caretOpacity, { toValue: 0, duration: 10, useNativeDriver: true }),
+        Animated.delay(490),
+      ])
+    );
+    blinkLoop.start();
+    return () => blinkLoop.stop();
+  }, [caretOpacity, isPinFocused]);
+
+  useEffect(() => {
     selectedColorRef.current = selectedColor;
   }, [selectedColor]);
+
+  useEffect(() => {
+    if (!isPinFocused) {
+      caretOpacity.setValue(0);
+      return;
+    }
+    const blinkLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(caretOpacity, { toValue: 1, duration: 10, useNativeDriver: true }),
+        Animated.delay(490),
+        Animated.timing(caretOpacity, { toValue: 0, duration: 10, useNativeDriver: true }),
+        Animated.delay(490),
+      ])
+    );
+    blinkLoop.start();
+    return () => blinkLoop.stop();
+  }, [caretOpacity, isPinFocused]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -67,6 +103,23 @@ export default function JoinScreen({ navigation, route }: Props) {
       if (autoConnectTimerRef.current) clearTimeout(autoConnectTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isPinFocused) {
+      caretOpacity.setValue(0);
+      return;
+    }
+    const blinkLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(caretOpacity, { toValue: 1, duration: 10, useNativeDriver: true }),
+        Animated.delay(490),
+        Animated.timing(caretOpacity, { toValue: 0, duration: 10, useNativeDriver: true }),
+        Animated.delay(490),
+      ])
+    );
+    blinkLoop.start();
+    return () => blinkLoop.stop();
+  }, [caretOpacity, isPinFocused]);
 
   useEffect(() => {
     const paramPin = route.params?.pin;
@@ -158,23 +211,13 @@ export default function JoinScreen({ navigation, route }: Props) {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          {/* Compact Brand Header */}
-          <View style={styles.brandHeader}>
-            <NebulaXMark size={48} />
-            <View style={styles.pillsRow}>
-              <View style={styles.brandPillCyan}>
-                <View style={styles.pulseDot} />
-                <Text style={styles.brandPillTextCyan}>NEBULAX STUDIO</Text>
-              </View>
-              <View style={styles.brandPillPurple}>
-                <Text style={styles.brandPillTextPurple}>
-                  {pin.length === 4 ? `SALA // ${pin}` : 'LISTO'}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.titleMain}>ENCUENTRA</Text>
-            <Text style={styles.titleSub}>EL NÚMERO</Text>
-          </View>
+          {/* Exact Web Animated Brand Header */}
+          <NebulaXLogo
+            variant="stacked"
+            size={66}
+            coordinateTag={pin.length === 4 ? `SALA // ${pin}` : 'MÓVIL // v2.1'}
+            animated
+          />
 
           {/* Unified Tactical Card */}
           <View style={styles.loginCard}>
@@ -205,7 +248,11 @@ export default function JoinScreen({ navigation, route }: Props) {
                         char ? styles.pinSlotFilled : undefined,
                         isActive ? styles.pinSlotActive : undefined,
                       ]}>
-                      <Text style={styles.pinSlotChar}>{char}</Text>
+                      {char ? (
+                        <Text style={styles.pinSlotChar}>{char}</Text>
+                      ) : isActive ? (
+                        <Animated.View style={[styles.pinCaret, { opacity: caretOpacity }]} />
+                      ) : null}
                     </View>
                   );
                 })}
@@ -475,6 +522,12 @@ const styles = StyleSheet.create({
     color: COLORS.cyan,
     fontFamily: FONTS.black,
     fontSize: 24,
+  },
+  pinCaret: {
+    width: 2.5,
+    height: 22,
+    borderRadius: 2,
+    backgroundColor: COLORS.cyan,
   },
   hiddenPinInput: {
     ...StyleSheet.absoluteFill,

@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, ScrollView, Modal, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, Modal, Pressable, Animated, StyleSheet } from 'react-native';
 import {
   AlertTriangle,
   Bomb,
@@ -93,7 +93,29 @@ export function MobilePlayingView({
   const isGhost = player.activeEffects?.some(
     (e) => e.effect === 'GHOST' && e.expiresAt > currentTime
   );
+  const isEarthquake = player.activeEffects?.some(
+    (e) => e.effect === 'EARTHQUAKE' && e.expiresAt > currentTime
+  );
   const isOverheated = overheatedUntil > currentTime;
+
+  const [quakeX] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!isEarthquake) {
+      quakeX.setValue(0);
+      return;
+    }
+    const shakeLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(quakeX, { toValue: -5, duration: 55, useNativeDriver: true }),
+        Animated.timing(quakeX, { toValue: 5, duration: 55, useNativeDriver: true }),
+        Animated.timing(quakeX, { toValue: -4, duration: 55, useNativeDriver: true }),
+        Animated.timing(quakeX, { toValue: 0, duration: 55, useNativeDriver: true }),
+      ])
+    );
+    shakeLoop.start();
+    return () => shakeLoop.stop();
+  }, [isEarthquake, quakeX]);
 
   const baseCols = Array.from({ length: gridColsCount }, (_, i) => String.fromCharCode(65 + i));
   const baseRows = Array.from({ length: gridRowsCount }, (_, i) => i + 1);
@@ -114,7 +136,12 @@ export function MobilePlayingView({
 
   return (
     <View style={styles.container}>
-      <View style={[styles.mainShell, isBlurred && { opacity: 0.22 }]}>
+      <Animated.View
+        style={[
+          styles.mainShell,
+          isBlurred && { opacity: 0.22 },
+          isEarthquake ? { transform: [{ translateX: quakeX }] } : undefined,
+        ]}>
         {/* 1. TOP HUD */}
         <View style={styles.hudHeader}>
           <View>
@@ -301,7 +328,7 @@ export function MobilePlayingView({
             </View>
           )}
         </View>
-      </View>
+      </Animated.View>
 
       {/* OVERLAYS */}
       {isFrozen && (

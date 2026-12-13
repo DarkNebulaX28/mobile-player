@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight, Crosshair, QrCode, ShieldAlert, UserCheck, Zap } from 'lucide-react-native';
 import { RootStackParamList } from '../../App';
 import NetworkBackground from '../components/NetworkBackground';
-import { NebulaXMark } from '../components/NebulaXMark';
+import { NebulaXLogo } from '../components/NebulaXLogo';
 import { TactileButton } from '../components/TactileButton';
 import { COLORS, FONTS, getInitials, sanitizeUsername } from '../theme/tokens';
 import { triggerHaptic } from '../utils/network';
@@ -146,7 +146,7 @@ export default function TutorialScreen({ navigation }: Props) {
         {/* Top Bar */}
         <View style={styles.topBar}>
           <View style={styles.brandRow}>
-            <NebulaXMark size={28} />
+            <NebulaXLogo variant="mark" size={28} animated={false} />
             <Text style={styles.brandLabel}>NEBULAX STUDIO</Text>
           </View>
           {currentIndex < SLIDES.length - 1 && (
@@ -161,7 +161,7 @@ export default function TutorialScreen({ navigation }: Props) {
           style={[styles.stage, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
           <View style={[styles.iconHalo, { borderColor: `${slide.accent}66` }]}>
             {currentIndex === 0 ? (
-              <NebulaXMark size={54} />
+              <NebulaXLogo variant="mark" size={76} animated />
             ) : (
               <IconComp color={slide.accent} size={42} />
             )}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Animated, StyleSheet } from 'react-native';
 import {
   AlertTriangle,
   Bot,
@@ -44,6 +44,7 @@ export function MobileLobbyView({
   onSendTaunt,
 }: MobileLobbyViewProps) {
   const [lastTaunt, setLastTaunt] = useState<string | null>(null);
+  const [readyPulse] = useState(() => new Animated.Value(1));
   const tauntTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -51,6 +52,21 @@ export function MobileLobbyView({
       if (tauntTimerRef.current) clearTimeout(tauntTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (player.ready) {
+      readyPulse.setValue(1);
+      return;
+    }
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(readyPulse, { toValue: 1.02, duration: 1100, useNativeDriver: true }),
+        Animated.timing(readyPulse, { toValue: 1, duration: 1100, useNativeDriver: true }),
+      ])
+    );
+    pulseLoop.start();
+    return () => pulseLoop.stop();
+  }, [player.ready, readyPulse]);
 
   const rivals = Object.values(match.players || {}).filter((p) => p.id !== socketId);
   const activeMode = match.settingsMode ?? match.mode ?? 'MIX';
@@ -207,19 +223,21 @@ export function MobileLobbyView({
       </View>
 
       {/* 4. THUMB-ZONE READY CTA */}
-      <TactileButton
-        haptic="medium"
-        onPress={handleToggleReady}
-        style={[styles.readyBtn, player.ready ? styles.readyBtnCancel : styles.readyBtnGo]}>
-        {player.ready ? (
-          <Text style={[styles.readyBtnText, { color: '#FCA5A5' }]}>CANCELAR PREPARACIÓN</Text>
-        ) : (
-          <>
-            <Zap size={18} color={COLORS.success} />
-            <Text style={styles.readyBtnText}>¡ESTOY LISTO PARA JUGAR!</Text>
-          </>
-        )}
-      </TactileButton>
+      <Animated.View style={!player.ready ? { transform: [{ scale: readyPulse }] } : undefined}>
+        <TactileButton
+          haptic="medium"
+          onPress={handleToggleReady}
+          style={[styles.readyBtn, player.ready ? styles.readyBtnCancel : styles.readyBtnGo]}>
+          {player.ready ? (
+            <Text style={[styles.readyBtnText, { color: '#FCA5A5' }]}>CANCELAR PREPARACIÓN</Text>
+          ) : (
+            <>
+              <Zap size={18} color={COLORS.success} />
+              <Text style={styles.readyBtnText}>¡ESTOY LISTO PARA JUGAR!</Text>
+            </>
+          )}
+        </TactileButton>
+      </Animated.View>
     </View>
   );
 }

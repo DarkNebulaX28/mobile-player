@@ -6,12 +6,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   useFonts,
-  Outfit_400Regular,
-  Outfit_700Bold,
-  Outfit_900Black,
-} from '@expo-google-fonts/outfit';
-
-import './global.css';
+  Orbitron_700Bold,
+  Orbitron_800ExtraBold,
+  Orbitron_900Black,
+} from '@expo-google-fonts/orbitron';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 
 import TutorialScreen from './src/screens/TutorialScreen';
 import JoinScreen from './src/screens/JoinScreen';
@@ -44,9 +47,12 @@ export default function App() {
   const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList | null>(null);
 
   const [fontsLoaded] = useFonts({
-    Outfit_400Regular,
-    Outfit_700Bold,
-    Outfit_900Black,
+    Orbitron_700Bold,
+    Orbitron_800ExtraBold,
+    Orbitron_900Black,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
   });
 
   useEffect(() => {
