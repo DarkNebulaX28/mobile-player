@@ -28,9 +28,7 @@
     "orientation": "portrait",
     "icon": "./assets/Logo_Mobil.png",
     "userInterfaceStyle": "dark",
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -42,10 +40,7 @@
         "foregroundImage": "./assets/Logo_Mobil.png",
         "backgroundColor": "#0A0C16"
       },
-      "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.VIBRATE"
-      ]
+      "permissions": ["android.permission.CAMERA", "android.permission.VIBRATE"]
     }
   }
 }

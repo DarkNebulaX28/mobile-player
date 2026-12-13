@@ -4,7 +4,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { useFonts, Outfit_400Regular, Outfit_700Bold, Outfit_900Black } from '@expo-google-fonts/outfit';
+import {
+  useFonts,
+  Outfit_400Regular,
+  Outfit_700Bold,
+  Outfit_900Black,
+} from '@expo-google-fonts/outfit';
 
 import './global.css';
 
@@ -13,6 +18,8 @@ import JoinScreen from './src/screens/JoinScreen';
 import ScannerScreen from './src/screens/ScannerScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import GameScreen from './src/screens/GameScreen';
+import { COLORS } from './src/theme/tokens';
+import { loadHapticsPreference } from './src/utils/network';
 
 export type RootStackParamList = {
   Tutorial: undefined;
@@ -24,6 +31,15 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+const NEBULAX_NAV_THEME = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: COLORS.bgVoid,
+    card: COLORS.bgVoid,
+  },
+};
+
 export default function App() {
   const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList | null>(null);
 
@@ -34,35 +50,34 @@ export default function App() {
   });
 
   useEffect(() => {
-    const checkTutorial = async () => {
+    const bootstrap = async () => {
       try {
-        const hasSeenTutorial = await AsyncStorage.getItem('@has_seen_tutorial');
-        if (hasSeenTutorial) {
-          setInitialRoute('Join');
-        } else {
-          setInitialRoute('Tutorial');
-        }
-      } catch (e) {
+        const [hasSeenTutorial] = await Promise.all([
+          AsyncStorage.getItem('@has_seen_tutorial'),
+          loadHapticsPreference(),
+        ]);
+        setInitialRoute(hasSeenTutorial ? 'Join' : 'Tutorial');
+      } catch {
         setInitialRoute('Tutorial');
       }
     };
-    checkTutorial();
+    void bootstrap();
   }, []);
 
   if (!initialRoute || !fontsLoaded) {
-    return null; // Return null to keep the splash screen visible until loaded
+    return null;
   }
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={DarkTheme}>
-        <Stack.Navigator 
+      <NavigationContainer theme={NEBULAX_NAV_THEME}>
+        <Stack.Navigator
           initialRouteName={initialRoute}
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: '#0A0C16' }
-          }}
-        >
+            contentStyle: { backgroundColor: COLORS.bgVoid },
+            animation: 'fade_from_bottom',
+          }}>
           <Stack.Screen name="Tutorial" component={TutorialScreen} />
           <Stack.Screen name="Join" component={JoinScreen} />
           <Stack.Screen name="Scanner" component={ScannerScreen} />

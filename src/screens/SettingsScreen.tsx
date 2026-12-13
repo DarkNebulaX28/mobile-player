@@ -1,11 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  Switch,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../App';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Save } from 'lucide-react-native';
+import { ArrowLeft, Check, Globe, Save, Vibrate } from 'lucide-react-native';
+import { RootStackParamList } from '../../App';
 import NetworkBackground from '../components/NetworkBackground';
+import { TactileButton } from '../components/TactileButton';
+import { COLORS, FONTS, sanitizeUsername } from '../theme/tokens';
+import {
+  DEFAULT_BACKEND_URL,
+  loadHapticsPreference,
+  resolveSocketUrl,
+  setHapticsPreference,
+  triggerHaptic,
+} from '../utils/network';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Settings'>;
@@ -13,111 +31,299 @@ type Props = {
 
 export default function SettingsScreen({ navigation }: Props) {
   const [username, setUsername] = useState('');
-  const [serverIp, setServerIp] = useState('');
+  const [serverIp, setServerIp] = useState(DEFAULT_BACKEND_URL);
+  const [hapticsOn, setHapticsOn] = useState(true);
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const storedName = await AsyncStorage.getItem('@username');
-        const storedIp = await AsyncStorage.getItem('@server_ip');
-        const defaultIp = (process && process.env && process.env.EXPO_PUBLIC_BACKEND_URL) || '';
-        
-        if (storedName) setUsername(storedName);
+        const [storedName, storedIp, haptics] = await Promise.all([
+          AsyncStorage.getItem('@username'),
+          AsyncStorage.getItem('@server_ip'),
+          loadHapticsPreference(),
+        ]);
+        if (storedName) setUsername(sanitizeUsername(storedName));
         if (storedIp) setServerIp(storedIp);
-        else setServerIp(defaultIp);
-      } catch(e){
-        console.error(e);
+        setHapticsOn(haptics);
+      } catch {
+        // Keep defaults
       }
     };
-    loadData();
+    void loadData();
+
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    };
   }, []);
 
   const handleSave = async () => {
-    await AsyncStorage.setItem('@username', username);
-    await AsyncStorage.setItem('@server_ip', serverIp);
-    Alert.alert('Guardado', 'Configuración guardada correctamente.');
-    navigation.goBack();
+    const cleanName = sanitizeUsername(username).trim() || 'Jugador';
+    const resolvedUrl = resolveSocketUrl(serverIp);
+
+    try {
+      await AsyncStorage.setItem('@username', cleanName);
+      await AsyncStorage.setItem('@server_ip', resolvedUrl);
+      await setHapticsPreference(hapticsOn);
+      setUsername(cleanName);
+      setServerIp(resolvedUrl);
+      setSavedNotice(true);
+      void triggerHaptic('success');
+
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => {
+        setSavedNotice(false);
+        navigation.goBack();
+      }, 650);
+    } catch {
+      navigation.goBack();
+    }
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#050b14' }}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.root}>
       <NetworkBackground />
-      <SafeAreaView style={{ flex: 1, padding: 20 }}>
-      {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 30 }}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ padding: 10, marginRight: 15 }}>
-          <ArrowLeft color="#fff" size={24} />
-        </TouchableOpacity>
-        <Text style={{ color: '#fff', fontSize: 24, fontFamily: 'Outfit_900Black' }}>Configuración</Text>
-      </View>
+      <SafeAreaView style={styles.safeArea}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TactileButton onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <ArrowLeft color="#FFFFFF" size={18} />
+          </TactileButton>
+          <View>
+            <Text style={styles.headerTitle}>CONFIGURACIÓN</Text>
+            <Text style={styles.headerSub}>RED Y PREFERENCIAS MÓVILES</Text>
+          </View>
+        </View>
 
-      <View style={{ backgroundColor: 'rgba(17, 24, 39, 0.75)', padding: 20, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.08)', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 40 }}>
-        <Text style={{ color: '#A0AEC0', fontSize: 12, fontFamily: 'Outfit_700Bold', marginBottom: 10, letterSpacing: 1 }}>TU APODO POR DEFECTO</Text>
-        <TextInput
-          style={{
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            borderWidth: 1,
-            borderColor: 'rgba(255,255,255,0.1)',
-            borderRadius: 10,
-            color: '#fff',
-            fontSize: 16,
-            fontFamily: 'Outfit_400Regular',
-            padding: 15,
-            marginBottom: 25
-          }}
-          placeholder="Ej. Ninja"
-          placeholderTextColor="rgba(255,255,255,0.3)"
-          value={username}
-          onChangeText={setUsername}
-        />
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.card}>
+            {/* Username */}
+            <View style={styles.fieldBlock}>
+              <View style={styles.fieldHead}>
+                <Text style={styles.fieldLabel}>APODO POR DEFECTO</Text>
+                <Text style={styles.counter}>{username.length}/12</Text>
+              </View>
+              <TextInput
+                style={styles.input}
+                placeholder="Ej. CyberNinja"
+                placeholderTextColor={COLORS.textMuted}
+                maxLength={12}
+                value={username}
+                onChangeText={(val) => setUsername(sanitizeUsername(val))}
+              />
+            </View>
 
-        <Text style={{ color: '#A0AEC0', fontSize: 12, fontFamily: 'Outfit_700Bold', marginBottom: 10, letterSpacing: 1 }}>IP DEL SERVIDOR / DOMINIO</Text>
-        <TextInput
-          style={{
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            borderWidth: 1,
-            borderColor: 'rgba(255,255,255,0.1)',
-            borderRadius: 10,
-            color: '#fff',
-            fontSize: 16,
-            fontFamily: 'Outfit_400Regular',
-            padding: 15,
-            marginBottom: 10
-          }}
-          placeholder="Ej. 192.168.1.52 o mi-juego.com"
-          placeholderTextColor="rgba(255,255,255,0.3)"
-          value={serverIp}
-          onChangeText={setServerIp}
-          autoCapitalize="none"
-          keyboardType="url"
-        />
-        <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, fontFamily: 'Outfit_400Regular', marginBottom: 30 }}>
-          Normalmente, la IP se configura al escanear el QR desde la pantalla principal.
-        </Text>
+            {/* Server URL */}
+            <View style={styles.fieldBlock}>
+              <Text style={styles.fieldLabel}>SERVIDOR BACKEND (URL O IP LAN)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder={DEFAULT_BACKEND_URL}
+                placeholderTextColor={COLORS.textMuted}
+                value={serverIp}
+                onChangeText={setServerIp}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+              />
+              <TactileButton
+                onPress={() => setServerIp(DEFAULT_BACKEND_URL)}
+                style={styles.presetBtn}>
+                <Globe size={13} color={COLORS.cyan} />
+                <Text style={styles.presetText}>USAR SERVIDOR OFICIAL ({DEFAULT_BACKEND_URL})</Text>
+              </TactileButton>
+            </View>
 
-        <TouchableOpacity 
-          onPress={handleSave}
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'center',
-            alignItems: 'center',
-            backgroundColor: 'rgba(46, 204, 113, 0.15)',
-            borderWidth: 2,
-            borderColor: '#2ecc71',
-            borderRadius: 12,
-            padding: 18,
-            shadowColor: '#2ecc71',
-            shadowOpacity: 0.3,
-            shadowRadius: 10,
-            elevation: 5,
-            gap: 10
-          }}
-        >
-          <Save color="#2ecc71" size={20} />
-          <Text style={{ color: '#2ecc71', fontSize: 16, fontFamily: 'Outfit_700Bold', letterSpacing: 1 }}>GUARDAR CAMBIOS</Text>
-        </TouchableOpacity>
-      </View>
+            {/* Haptics Toggle */}
+            <View style={styles.toggleRow}>
+              <View style={styles.toggleMeta}>
+                <View style={styles.toggleIcon}>
+                  <Vibrate size={18} color={COLORS.cyan} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.toggleTitle}>Vibración háptica</Text>
+                  <Text style={styles.toggleSub}>
+                    Feedback táctil al pulsar coordenadas y poderes
+                  </Text>
+                </View>
+              </View>
+              <Switch
+                value={hapticsOn}
+                onValueChange={(val) => {
+                  setHapticsOn(val);
+                  void setHapticsPreference(val);
+                  if (val) void triggerHaptic('light');
+                }}
+                trackColor={{ false: '#1E293B', true: 'rgba(0, 242, 254, 0.45)' }}
+                thumbColor={hapticsOn ? COLORS.cyan : '#64748B'}
+              />
+            </View>
+
+            {/* Save Button */}
+            <TactileButton
+              haptic="medium"
+              onPress={handleSave}
+              style={[styles.saveBtn, savedNotice && styles.saveBtnSuccess]}>
+              {savedNotice ? (
+                <>
+                  <Check size={18} color="#050811" />
+                  <Text style={[styles.saveBtnText, { color: '#050811' }]}>
+                    ¡CONFIGURACIÓN GUARDADA!
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Save size={18} color={COLORS.success} />
+                  <Text style={styles.saveBtnText}>GUARDAR CAMBIOS</Text>
+                </>
+              )}
+            </TactileButton>
+          </View>
+        </ScrollView>
       </SafeAreaView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: COLORS.bgVoid },
+  safeArea: { flex: 1, paddingHorizontal: 18 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingTop: 10,
+    paddingBottom: 16,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    backgroundColor: COLORS.bgSurface,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.black,
+    fontSize: 20,
+    letterSpacing: 1,
+  },
+  headerSub: {
+    color: COLORS.cyan,
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+    letterSpacing: 1.2,
+  },
+  scrollContent: { paddingBottom: 28 },
+  card: {
+    backgroundColor: COLORS.bgSurface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.cyanBorder,
+    padding: 18,
+    gap: 18,
+  },
+  fieldBlock: { gap: 8 },
+  fieldHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  fieldLabel: {
+    color: COLORS.textSecondary,
+    fontFamily: FONTS.bold,
+    fontSize: 10.5,
+    letterSpacing: 1,
+  },
+  counter: {
+    color: COLORS.textSecondary,
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+  },
+  input: {
+    backgroundColor: COLORS.bgInset,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 11,
+    color: '#FFFFFF',
+    fontFamily: FONTS.bold,
+    fontSize: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  presetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: COLORS.cyanSoft,
+    borderWidth: 1,
+    borderColor: COLORS.cyanBorder,
+  },
+  presetText: {
+    color: COLORS.cyan,
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+    letterSpacing: 0.4,
+    flexShrink: 1,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(5, 8, 17, 0.6)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  toggleMeta: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  toggleIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 9,
+    backgroundColor: COLORS.cyanSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toggleTitle: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.bold,
+    fontSize: 13.5,
+  },
+  toggleSub: {
+    color: COLORS.textSecondary,
+    fontFamily: FONTS.regular,
+    fontSize: 11,
+    marginTop: 1,
+  },
+  saveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 15,
+    borderRadius: 13,
+    backgroundColor: COLORS.successSoft,
+    borderWidth: 1.5,
+    borderColor: COLORS.success,
+  },
+  saveBtnSuccess: {
+    backgroundColor: COLORS.success,
+  },
+  saveBtnText: {
+    color: COLORS.success,
+    fontFamily: FONTS.black,
+    fontSize: 14,
+    letterSpacing: 1,
+  },
+});
