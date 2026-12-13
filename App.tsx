@@ -115,7 +115,7 @@ export default function App() {
           <Stack.Screen name="Join" component={JoinScreen} />
           <Stack.Screen name="Scanner" component={ScannerScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
-          <Stack.Screen name="Game" component={GameScreen} />
+          <Stack.Screen name="Game" component={GameScreen} options={{ gestureEnabled: false }} />
         </Stack.Navigator>
       </NavigationContainer>
       <StatusBar style="light" hidden hideTransitionAnimation="fade" />

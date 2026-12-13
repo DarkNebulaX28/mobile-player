@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
+  BackHandler,
   View,
   Text,
   TextInput,
@@ -11,7 +12,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RouteProp } from '@react-navigation/native';
+import { RouteProp, useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Gamepad2, Play, QrCode, Settings, Smartphone } from 'lucide-react-native';
@@ -19,6 +20,7 @@ import { RootStackParamList } from '../../App';
 import NetworkBackground from '../components/NetworkBackground';
 import { NebulaXLogo } from '../components/NebulaXLogo';
 import { TactileButton } from '../components/TactileButton';
+import { ConfirmExitModal } from '../components/ConfirmExitModal';
 import {
   COLORS,
   FONTS,
@@ -40,11 +42,29 @@ export default function JoinScreen({ navigation, route }: Props) {
   const [selectedColor, setSelectedColor] = useState(NEBULAX_PALETTE[1].hex);
   const [serverIp, setServerIp] = useState(DEFAULT_BACKEND_URL);
   const [isPinFocused, setIsPinFocused] = useState(false);
+  const [showAppExitConfirm, setShowAppExitConfirm] = useState(false);
   const [caretOpacity] = useState(() => new Animated.Value(1));
 
   const pinInputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
   const selectedColorRef = useRef(selectedColor);
   const autoConnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return undefined;
+
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (showAppExitConfirm) {
+          setShowAppExitConfirm(false);
+          return true;
+        }
+        setShowAppExitConfirm(true);
+        return true;
+      });
+
+      return () => subscription.remove();
+    }, [showAppExitConfirm])
+  );
 
   useEffect(() => {
     if (!isPinFocused) {
@@ -331,6 +351,19 @@ export default function JoinScreen({ navigation, route }: Props) {
           </View>
         </ScrollView>
       </SafeAreaView>
+      <ConfirmExitModal
+        visible={showAppExitConfirm}
+        badge="CONFIRMAR SALIDA"
+        title="¿SALIR DE LA APP?"
+        message="¿Seguro que deseas cerrar Encuentra el Número?"
+        confirmLabel="SÍ, SALIR"
+        cancelLabel="CANCELAR"
+        onConfirm={() => {
+          setShowAppExitConfirm(false);
+          BackHandler.exitApp();
+        }}
+        onCancel={() => setShowAppExitConfirm(false)}
+      />
     </KeyboardAvoidingView>
   );
 }

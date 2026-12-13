@@ -8,6 +8,7 @@ import { AlertTriangle } from 'lucide-react-native';
 import { RootStackParamList } from '../../App';
 import NetworkBackground from '../components/NetworkBackground';
 import { TactileButton } from '../components/TactileButton';
+import { ConfirmExitModal } from '../components/ConfirmExitModal';
 import { MobileLobbyView } from '../components/game/MobileLobbyView';
 import { MobilePlayingView } from '../components/game/MobilePlayingView';
 import { MobileResultView } from '../components/game/MobileResultView';
@@ -52,7 +53,9 @@ export default function GameScreen({ navigation, route }: Props) {
   const [pendingPowerUp, setPendingPowerUp] = useState<PowerUpType | null>(null);
 
   const [currentTime, setCurrentTime] = useState(() => Date.now());
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
 
+  const allowExitRef = useRef(false);
   const isJoinedRef = useRef(false);
   const playerTokenRef = useRef<string | null>(null);
   const prevRoundRef = useRef<number | null>(null);
@@ -256,15 +259,44 @@ export default function GameScreen({ navigation, route }: Props) {
     }
   };
 
-  const disconnect = () => {
+  const performDisconnect = useCallback(() => {
+    allowExitRef.current = true;
+    setShowExitConfirm(false);
     if (socket) {
       if (match?.pin) {
         socket.emit('leave_room', { pin: match.pin });
       }
       socket.close();
     }
-    navigation.replace('Join');
-  };
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'Join' }],
+    });
+  }, [match, navigation, socket]);
+
+  const requestDisconnect = useCallback(() => {
+    void triggerHaptic('light');
+    setShowExitConfirm(true);
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (allowExitRef.current || Boolean(errorMessage) || !match) {
+        if (socket) {
+          if (match?.pin) {
+            socket.emit('leave_room', { pin: match.pin });
+          }
+          socket.close();
+        }
+        return;
+      }
+
+      e.preventDefault();
+      setShowExitConfirm(true);
+    });
+
+    return unsubscribe;
+  }, [errorMessage, match, navigation, socket]);
 
   if (isConnecting) {
     return (
@@ -287,7 +319,7 @@ export default function GameScreen({ navigation, route }: Props) {
             <AlertTriangle color={COLORS.danger} size={44} />
             <Text style={styles.errorTitle}>CONEXIÓN INTERRUMPIDA</Text>
             <Text style={styles.errorSub}>{errorMessage || 'Desconectado de la sala.'}</Text>
-            <TactileButton onPress={disconnect} style={styles.errorBtn}>
+            <TactileButton onPress={performDisconnect} style={styles.errorBtn}>
               <Text style={styles.errorBtnText}>VOLVER AL INICIO</Text>
             </TactileButton>
           </View>
@@ -312,13 +344,13 @@ export default function GameScreen({ navigation, route }: Props) {
       <NetworkBackground />
       <SafeAreaView style={styles.safeArea}>
         {match.paused ? (
-          <MobilePausedView match={match} disconnect={disconnect} />
+          <MobilePausedView match={match} disconnect={requestDisconnect} />
         ) : match.state === 'LOBBY' ? (
           <MobileLobbyView
             match={match}
             player={currentPlayer}
             socketId={socketId}
-            disconnect={disconnect}
+            disconnect={requestDisconnect}
             handleToggleReady={handleToggleReady}
             onSendTaunt={handleSendTaunt}
           />
@@ -331,7 +363,7 @@ export default function GameScreen({ navigation, route }: Props) {
                 socket.emit('player_ready', { pin: match.pin, ready: true });
               }
             }}
-            disconnect={disconnect}
+            disconnect={requestDisconnect}
           />
         ) : (
           <MobilePlayingView
@@ -358,6 +390,23 @@ export default function GameScreen({ navigation, route }: Props) {
           />
         )}
       </SafeAreaView>
+      <ConfirmExitModal
+        visible={showExitConfirm}
+        title={
+          match.state === 'PLAYING' || match.state === 'ROUND_OVER'
+            ? '¿ABANDONAR PARTIDA?'
+            : '¿SALIR DE LA SALA?'
+        }
+        message={
+          match.state === 'PLAYING' || match.state === 'ROUND_OVER'
+            ? `Si sales ahora perderás tu puntuación y progreso en la sala ${match.pin}.`
+            : `Te desconectarás de la sala ${match.pin} y volverás a la pantalla de inicio.`
+        }
+        confirmLabel="SÍ, SALIR"
+        cancelLabel="QUEDARME"
+        onConfirm={performDisconnect}
+        onCancel={() => setShowExitConfirm(false)}
+      />
     </View>
   );
 }

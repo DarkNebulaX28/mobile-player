@@ -2,7 +2,7 @@
   "expo": {
     "name": "Encuentra el Numero",
     "slug": "mobile-player",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "web": {
       "favicon": "./assets/favicon.png"
     },
@@ -46,7 +46,7 @@
     },
     "android": {
       "package": "com.nebulaxstudio.encuentraelnumero",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#050710"

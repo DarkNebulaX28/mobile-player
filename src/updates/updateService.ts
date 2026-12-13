@@ -47,7 +47,7 @@ interface GitHubReleasePayload {
 }
 
 export function getCurrentAppVersion(): string {
-  return Constants.expoConfig?.version?.trim() || '1.0.2';
+  return Constants.expoConfig?.version?.trim() || '1.0.3';
 }
 
 function normalizeVersionParts(version: string): number[] {
