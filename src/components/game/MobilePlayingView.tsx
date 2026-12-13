@@ -128,8 +128,8 @@ export function MobilePlayingView({
 
   const isInputDisabled = Boolean(isFrozen || isOverheated);
   const cleanTip = cleanMentalTip(match.mentalTip);
-  const colBtnWidth = cols.length > 8 ? '18.2%' : '23%';
-  const rowBtnWidth = rows.length > 8 ? '18.2%' : '23%';
+  const colBtnWidth = cols.length > 8 ? '18%' : '22.5%';
+  const rowBtnWidth = rows.length > 8 ? '18%' : '22.5%';
 
   const targetColorHex =
     NEBULAX_PALETTE.find((c) => c.name === match.targetColor)?.hex || COLORS.cyan;
@@ -558,12 +558,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   gridWrap: {
+    width: '100%',
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 7,
   },
   coordBtn: {
+    minHeight: 46,
     aspectRatio: 1.25,
     borderRadius: 9,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',

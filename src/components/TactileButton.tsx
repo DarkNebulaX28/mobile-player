@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Animated, Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
 import { triggerHaptic } from '../utils/network';
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 interface TactileButtonProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
   haptic?: 'light' | 'medium' | 'none';
@@ -51,22 +53,20 @@ export function TactileButton({
   };
 
   return (
-    <Pressable
+    <AnimatedPressable
       disabled={disabled}
       onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
+      style={[
+        style,
+        {
+          transform: [{ scale: scaleAnim }],
+          opacity: disabled ? 0.55 : 1,
+        },
+      ]}
       {...rest}>
-      <Animated.View
-        style={[
-          style,
-          {
-            transform: [{ scale: scaleAnim }],
-            opacity: disabled ? 0.55 : 1,
-          },
-        ]}>
-        {children}
-      </Animated.View>
-    </Pressable>
+      {children}
+    </AnimatedPressable>
   );
 }

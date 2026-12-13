@@ -2,8 +2,8 @@
   "name": "mobile-player",
   "version": "1.0.0",
   "scripts": {
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "start": "expo start",
     "prebuild": "expo prebuild",
     "typecheck": "tsc --noEmit",
@@ -11,6 +11,7 @@
     "format": "eslint \"**/*.{js,jsx,ts,tsx}\" --fix && prettier \"**/*.{js,jsx,ts,tsx,json}\" --write",
     "audit:prod": "npm audit --omit=dev",
     "check": "npm run typecheck && npm run lint && npm run audit:prod",
+    "build:apk": "powershell -ExecutionPolicy Bypass -File ./scripts/build-apk.ps1",
     "web": "expo start --web"
   },
   "dependencies": {

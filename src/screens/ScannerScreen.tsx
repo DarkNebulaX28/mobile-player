@@ -88,7 +88,7 @@ export default function ScannerScreen({ navigation }: Props) {
     }
 
     void triggerHaptic('success');
-    navigation.navigate('Join', {
+    navigation.popTo('Join', {
       pin: parsed.pin,
       ip: parsed.ip,
     });

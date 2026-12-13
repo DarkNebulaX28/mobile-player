@@ -55,6 +55,7 @@ export default function GameScreen({ navigation, route }: Props) {
 
   const isJoinedRef = useRef(false);
   const playerTokenRef = useRef<string | null>(null);
+  const prevRoundRef = useRef<number | null>(null);
   const submissionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -117,6 +118,11 @@ export default function GameScreen({ navigation, route }: Props) {
     newSocket.on('room_state', (updatedMatch: Match) => {
       setIsConnecting(false);
       isJoinedRef.current = true;
+      if (updatedMatch.state !== 'PLAYING' || updatedMatch.round !== prevRoundRef.current) {
+        setSelectedCol(null);
+        setSelectedRow(null);
+      }
+      prevRoundRef.current = updatedMatch.round;
       setMatch(updatedMatch);
     });
 
@@ -213,13 +219,19 @@ export default function GameScreen({ navigation, route }: Props) {
   };
 
   const selectColumn = (col: string) => {
-    setSelectedCol(col);
-    if (selectedRow !== null) handleSubmitCoordinate(col, selectedRow);
+    if (selectedRow !== null) {
+      handleSubmitCoordinate(col, selectedRow);
+      return;
+    }
+    setSelectedCol((prev) => (prev === col ? null : col));
   };
 
   const selectRow = (row: number) => {
-    setSelectedRow(row);
-    if (selectedCol !== null) handleSubmitCoordinate(selectedCol, row);
+    if (selectedCol !== null) {
+      handleSubmitCoordinate(selectedCol, row);
+      return;
+    }
+    setSelectedRow((prev) => (prev === row ? null : row));
   };
 
   const handleUsePowerUp = (type: PowerUpType) => {

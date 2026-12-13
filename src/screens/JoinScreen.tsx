@@ -68,31 +68,19 @@ export default function JoinScreen({ navigation, route }: Props) {
   }, [selectedColor]);
 
   useEffect(() => {
-    if (!isPinFocused) {
-      caretOpacity.setValue(0);
-      return;
-    }
-    const blinkLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(caretOpacity, { toValue: 1, duration: 10, useNativeDriver: true }),
-        Animated.delay(490),
-        Animated.timing(caretOpacity, { toValue: 0, duration: 10, useNativeDriver: true }),
-        Animated.delay(490),
-      ])
-    );
-    blinkLoop.start();
-    return () => blinkLoop.stop();
-  }, [caretOpacity, isPinFocused]);
-
-  useEffect(() => {
     const loadData = async () => {
       try {
-        const [storedName, storedIp] = await Promise.all([
+        const [storedName, storedIp, storedColor] = await Promise.all([
           AsyncStorage.getItem('@username'),
           AsyncStorage.getItem('@server_ip'),
+          AsyncStorage.getItem('@player_color'),
         ]);
         if (storedName) setUsername(sanitizeUsername(storedName));
         if (storedIp) setServerIp(storedIp);
+        if (storedColor && NEBULAX_PALETTE.some((c) => c.hex === storedColor)) {
+          setSelectedColor(storedColor);
+          selectedColorRef.current = storedColor;
+        }
       } catch {
         // Keep defaults
       }
@@ -103,23 +91,6 @@ export default function JoinScreen({ navigation, route }: Props) {
       if (autoConnectTimerRef.current) clearTimeout(autoConnectTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!isPinFocused) {
-      caretOpacity.setValue(0);
-      return;
-    }
-    const blinkLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(caretOpacity, { toValue: 1, duration: 10, useNativeDriver: true }),
-        Animated.delay(490),
-        Animated.timing(caretOpacity, { toValue: 0, duration: 10, useNativeDriver: true }),
-        Animated.delay(490),
-      ])
-    );
-    blinkLoop.start();
-    return () => blinkLoop.stop();
-  }, [caretOpacity, isPinFocused]);
 
   useEffect(() => {
     const paramPin = route.params?.pin;
@@ -141,9 +112,16 @@ export default function JoinScreen({ navigation, route }: Props) {
       autoConnectTimerRef.current = setTimeout(async () => {
         if (cancelled) return;
         let finalUsername = sanitizeUsername(username).trim() || 'Jugador';
+        let finalColor = selectedColorRef.current;
         try {
-          const stored = await AsyncStorage.getItem('@username');
-          if (stored && stored.trim()) finalUsername = sanitizeUsername(stored).trim();
+          const [storedName, storedColor] = await Promise.all([
+            AsyncStorage.getItem('@username'),
+            AsyncStorage.getItem('@player_color'),
+          ]);
+          if (storedName && storedName.trim()) finalUsername = sanitizeUsername(storedName).trim();
+          if (storedColor && NEBULAX_PALETTE.some((c) => c.hex === storedColor)) {
+            finalColor = storedColor;
+          }
         } catch {
           // Use current state
         }
@@ -151,7 +129,7 @@ export default function JoinScreen({ navigation, route }: Props) {
         navigation.navigate('Game', {
           pin: cleanPin,
           username: finalUsername,
-          color: selectedColorRef.current,
+          color: finalColor,
           serverIp: nextIp,
         });
       }, 900);
@@ -161,6 +139,12 @@ export default function JoinScreen({ navigation, route }: Props) {
       cancelled = true;
     };
   }, [route.params, navigation, serverIp, username]);
+
+  const handleSelectColor = (hex: string) => {
+    setSelectedColor(hex);
+    selectedColorRef.current = hex;
+    void AsyncStorage.setItem('@player_color', hex).catch(() => {});
+  };
 
   const handleJoin = async () => {
     const cleanPin = sanitizePin(pin);
@@ -227,9 +211,10 @@ export default function JoinScreen({ navigation, route }: Props) {
                 <Text style={styles.sectionLabel}>01 // CÓDIGO PIN DE SALA</Text>
                 <TactileButton
                   onPress={() => navigation.navigate('Scanner')}
-                  style={styles.qrInlineBtn}>
+                  style={styles.qrInlineBtn}
+                  accessibilityLabel="Escanear código QR">
                   <QrCode size={13} color={COLORS.cyan} />
-                  <Text style={styles.qrInlineText}>ESCANEAR QR</Text>
+                  <Text style={styles.qrInlineText}>QR</Text>
                 </TactileButton>
               </View>
 
@@ -308,7 +293,7 @@ export default function JoinScreen({ navigation, route }: Props) {
                   return (
                     <TactileButton
                       key={c.hex}
-                      onPress={() => setSelectedColor(c.hex)}
+                      onPress={() => handleSelectColor(c.hex)}
                       style={[
                         styles.colorCircle,
                         { backgroundColor: c.hex },

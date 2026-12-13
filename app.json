@@ -13,8 +13,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/Logo.png",
-          "backgroundColor": "#0A0C16"
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#050710",
+          "imageWidth": 180
         }
       ],
       [
@@ -26,19 +27,22 @@
       "expo-status-bar"
     ],
     "orientation": "portrait",
-    "icon": "./assets/Logo_Mobil.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.nebulaxstudio.encuentraelnumero",
       "infoPlist": {
         "NSCameraUsageDescription": "Permite acceder a la cámara para escanear el código QR."
       }
     },
     "android": {
+      "package": "com.nebulaxstudio.encuentraelnumero",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/Logo_Mobil.png",
-        "backgroundColor": "#0A0C16"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#050710"
       },
       "permissions": ["android.permission.CAMERA", "android.permission.VIBRATE"]
     }
